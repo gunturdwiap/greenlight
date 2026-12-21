@@ -4,13 +4,13 @@ A REST API for managing movies.
 
 ## Requirements
 
-- Go 1.26.1+
+- Go 1.27.5+
 - Docker and Docker Compose
 - [golang-migrate](https://github.com/golang-migrate/migrate)
 
 ---
 
-## Setup Guide
+## Local Setup Guide
 
 ### 1. Create the `.env` file
 
@@ -32,13 +32,13 @@ docker compose up -d
 
 ```
 
-*(This runs PostgreSQL in the background and starts Mailpit so you can view sent emails at `http://localhost:8025`).*
+*(This starts PostgreSQL and Mailpit, you can view sent emails at `http://localhost:8025`).*
 
 ---
 
 ### 3. Run Database Migrations
 
-Apply the database structure using your Makefile:
+Apply the database migrations using Makefile:
 
 ```bash
 make db/migrations/up
@@ -49,7 +49,7 @@ make db/migrations/up
 
 ---
 
-### 4. Run the API
+### 4. Running the API
 
 Start the application server:
 

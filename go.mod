@@ -1,6 +1,6 @@
 module github.com/gunturdwiap/greenlight
 
-go 1.26.1
+go 1.27.5
 
 require (
 	github.com/golang-migrate/migrate v3.5.4+incompatible

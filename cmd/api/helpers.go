@@ -1,7 +1,8 @@
 package main
 
 import (
-	"encoding/json"
+	"encoding/json/jsontext"
+	"encoding/json/v2"
 	"errors"
 	"fmt"
 	"io"
@@ -28,7 +29,7 @@ func (app *application) readIDParam(r *http.Request) (int64, error) {
 }
 
 func (app *application) writeJSON(w http.ResponseWriter, status int, data any, headers http.Header) error {
-	js, err := json.MarshalIndent(data, "", "\t")
+	js, err := json.Marshal(data, jsontext.WithIndent("\t"))
 	if err != nil {
 		return err
 	}
@@ -45,59 +46,41 @@ func (app *application) writeJSON(w http.ResponseWriter, status int, data any, h
 }
 
 func (app *application) readJSON(w http.ResponseWriter, r *http.Request, dst any) error {
-	// limit req body size to 1 mb
-	r.Body = http.MaxBytesReader(w, r.Body, 1_048_576)
+	const maxBytes = 1_048_576
+	r.Body = http.MaxBytesReader(w, r.Body, maxBytes)
 
-	dec := json.NewDecoder(r.Body)
-	dec.DisallowUnknownFields()
+	err := json.UnmarshalRead(r.Body, dst, json.RejectUnknownMembers(true))
+	if err == nil {
+		return nil
+	}
 
-	err := dec.Decode(dst)
-	if err != nil {
-		var syntaxError *json.SyntaxError
-		var unmarshalTypeError *json.UnmarshalTypeError
-		var invalidUnmarshalError *json.InvalidUnmarshalError
-		var maxBytesError *http.MaxBytesError
+	if maxBytesErr, ok := errors.AsType[*http.MaxBytesError](err); ok {
+		return fmt.Errorf("body must not be larger than %d bytes", maxBytesErr.Limit)
+	}
 
-		switch {
-		case errors.As(err, &syntaxError):
-			return fmt.Errorf("body contains badly formed JSON (at character %d)", syntaxError.Offset)
+	if errors.Is(err, io.EOF) {
+		return errors.New("body must be not empty")
+	}
 
-		case errors.Is(err, io.ErrUnexpectedEOF):
-			return errors.New("body contains badly formed JSON")
+	if errors.Is(err, io.ErrUnexpectedEOF) {
+		return errors.New("body contains badly formed JSON")
+	}
 
-		case errors.As(err, &unmarshalTypeError):
-			if unmarshalTypeError.Field != "" {
-				return fmt.Errorf("body contains incorrect JSON type for field %q", unmarshalTypeError.Field)
-			}
-			return fmt.Errorf("body contains incorrect JSON type (at character %d)", unmarshalTypeError.Offset)
+	if synErr, ok := errors.AsType[*jsontext.SyntacticError](err); ok {
+		return fmt.Errorf("body contains badly formed JSON (at character %d)", synErr.ByteOffset)
+	}
 
-		case errors.Is(err, io.EOF):
-			return errors.New("body must be not empty")
-
-		// check if there is unknown field
-		// hacky, json/v2 fixes this with json.ErrUnknownName, pls upgrade
-		case strings.HasPrefix(err.Error(), "json: unknown field"):
-			fieldName := strings.TrimPrefix(err.Error(), "json: unknown field")
-			return fmt.Errorf("body contains unknown key %s", fieldName)
-
-		case errors.As(err, &maxBytesError):
-			return fmt.Errorf("body must not be larger than %d bytes", maxBytesError.Limit)
-
-		case errors.As(err, &invalidUnmarshalError):
-			panic(err)
-
-		default:
-			return err
+	if semErr, ok := errors.AsType[*json.SemanticError](err); ok {
+		if errors.Is(semErr, json.ErrUnknownName) {
+			return fmt.Errorf("body contains unknown key %q", semErr.JSONPointer.LastToken())
 		}
+		if semErr.JSONPointer != "" {
+			return fmt.Errorf("body contains incorrect JSON type for field %q", semErr.JSONPointer.LastToken())
+		}
+		return fmt.Errorf("body contains incorrect JSON type (at character %d)", semErr.ByteOffset)
 	}
 
-	// avoid additional json or any values
-	err = dec.Decode(&struct{}{})
-	if !errors.Is(err, io.EOF) {
-		return errors.New("body must only contain a single JSON value")
-	}
-
-	return nil
+	return err
 }
 
 func (app *application) readString(qs url.Values, key, defaultValue string) string {
