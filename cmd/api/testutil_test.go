@@ -4,13 +4,16 @@ import (
 	"bytes"
 	"context"
 	"database/sql"
-	"encoding/json"
+	"encoding/json/v2"
+	"errors"
 	"fmt"
 	"io"
 	"log/slog"
 	"maps"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"sync"
 	"testing"
 	"time"
 
@@ -21,83 +24,124 @@ import (
 	_ "github.com/lib/pq"
 )
 
-type mockMailer struct {
+var sharedDB *sql.DB
+
+func TestMain(m *testing.M) {
+	code, err := runTests(m)
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "test setup failed: %v\n", err)
+		os.Exit(1)
+	}
+	os.Exit(code)
+}
+
+func runTests(m *testing.M) (int, error) {
+	dsn := os.Getenv("TEST_DB_DSN")
+	if dsn == "" {
+		return 0, nil
+	}
+
+	db, err := sql.Open("postgres", dsn)
+	if err != nil {
+		return 0, fmt.Errorf("open db: %w", err)
+	}
+	defer func() { _ = db.Close() }() // runs when runTests returns
+
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+
+	if err := db.PingContext(ctx); err != nil {
+		return 0, fmt.Errorf("ping db: %w", err)
+	}
+
+	driver, err := postgres.WithInstance(db, &postgres.Config{})
+	if err != nil {
+		return 0, fmt.Errorf("postgres driver: %w", err)
+	}
+
+	migrator, err := migrate.NewWithDatabaseInstance(
+		"file://../../migrations",
+		"postgres", driver,
+	)
+	if err != nil {
+		return 0, fmt.Errorf("init migrator: %w", err)
+	}
+	defer func() {
+		_, _ = migrator.Close()
+	}()
+
+	if err := migrator.Up(); err != nil && !errors.Is(err, migrate.ErrNoChange) {
+		return 0, fmt.Errorf("run migrations: %w", err)
+	}
+
+	sharedDB = db
+	return m.Run(), nil
+}
+
+type sentMail struct {
 	recipient    string
 	templateFile string
 	data         any
 }
 
+type mockMailer struct {
+	mu   sync.Mutex
+	sent []sentMail
+}
+
 func (m *mockMailer) Send(recipient string, templateFile string, data any) error {
-	m.recipient = recipient
-	m.templateFile = templateFile
-	m.data = data
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.sent = append(m.sent, sentMail{recipient, templateFile, data})
 	return nil
 }
 
+func (m *mockMailer) last(t *testing.T) sentMail {
+	t.Helper()
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if len(m.sent) == 0 {
+		t.Fatal("expected at least one email to be sent")
+	}
+	return m.sent[len(m.sent)-1]
+}
+
+// wrap so we can access the mock mailer last method
 type testApplication struct {
 	*application
 	mailer *mockMailer
 }
 
 func newTestApplication(t *testing.T) *testApplication {
+	if sharedDB == nil {
+		t.Skip("sharedDB not initialized (TEST_DB_DSN unset)")
+	}
+
+	tx, err := sharedDB.Begin()
+	if err != nil {
+		t.Fatalf("begin test db tx: %v", err)
+	}
 	mailer := &mockMailer{}
-	db := newTestDB(t)
 	app := &application{
 		config: config{
 			env: "testing",
 		},
 		logger: slog.New(slog.DiscardHandler),
-		models: data.NewModels(db),
+		models: data.NewModels(tx),
 		mailer: mailer,
 	}
+
+	t.Cleanup(func() {
+		app.wg.Wait()
+		if err := tx.Rollback(); err != nil {
+			t.Errorf("rollback test db tx: %v", err)
+		}
+	})
 
 	return &testApplication{
 		application: app,
 		mailer:      mailer,
 	}
-}
-
-func newTestDB(t *testing.T) *sql.DB {
-	t.Helper()
-
-	db, err := sql.Open("postgres", "postgres://greenlight_test:pa55word@localhost:5433/greenlight_test?sslmode=disable")
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-	defer cancel()
-
-	if err = db.PingContext(ctx); err != nil {
-		t.Fatal(err)
-	}
-
-	driver, err := postgres.WithInstance(db, &postgres.Config{})
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	m, err := migrate.NewWithDatabaseInstance(
-		"file://../../migrations",
-		"postgres", driver,
-	)
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	if err := m.Up(); err != nil && err != migrate.ErrNoChange {
-		t.Fatal(err)
-	}
-
-	t.Cleanup(func() {
-		defer db.Close()
-
-		if err = m.Down(); err != nil {
-			t.Fatal(err)
-		}
-	})
-
-	return db
 }
 
 func (app *testApplication) createTestUser(t *testing.T, activated bool) *data.User {
@@ -165,6 +209,8 @@ func newTestServer(t *testing.T, h http.Handler) *testServer {
 	t.Helper()
 
 	s := httptest.NewServer(h)
+	t.Cleanup(s.Close)
+
 	return &testServer{s}
 }
 
@@ -196,7 +242,7 @@ func (ts *testServer) sendJSON(t *testing.T, method, urlPath string, data any, h
 	t.Helper()
 
 	var buf bytes.Buffer
-	err := json.NewEncoder(&buf).Encode(data)
+	err := json.MarshalWrite(&buf, data)
 	if err != nil {
 		t.Fatal(err)
 	}

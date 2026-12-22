@@ -39,7 +39,7 @@ func ValidateMovie(v *validator.Validator, movie *Movie) {
 }
 
 type MovieModel struct {
-	DB *sql.DB
+	DB dbtx
 }
 
 func (m *MovieModel) Insert(movie *Movie) error {

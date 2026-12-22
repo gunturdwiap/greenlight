@@ -20,9 +20,12 @@ func TestRegisterUser(t *testing.T) {
 		"password": "pa55word",
 	}, nil)
 
-	assert.Equal(t, app.mailer.recipient, "test@example.com")
-	assert.Equal(t, app.mailer.templateFile, "user_welcome.tmpl")
-	assert.Equal(t, http.StatusAccepted, code)
+	app.wg.Wait()
+	sent := app.mailer.last(t)
+
+	assert.Equal(t, sent.recipient, "test@example.com")
+	assert.Equal(t, sent.templateFile, "user_welcome.tmpl")
+	assert.Equal(t, code, http.StatusAccepted)
 }
 
 func TestRegisterUserDuplicateEmail(t *testing.T) {
@@ -35,7 +38,7 @@ func TestRegisterUserDuplicateEmail(t *testing.T) {
 		"email":    "test@example.com",
 		"password": "pa55word",
 	}, nil)
-	assert.Equal(t, http.StatusAccepted, code)
+	assert.Equal(t, code, http.StatusAccepted)
 
 	// second registration
 	code, _, _ = ts.postJSON(t, "/v1/users", map[string]string{
@@ -43,7 +46,7 @@ func TestRegisterUserDuplicateEmail(t *testing.T) {
 		"email":    "test@example.com",
 		"password": "pa55word",
 	}, nil)
-	assert.Equal(t, http.StatusUnprocessableEntity, code)
+	assert.Equal(t, code, http.StatusUnprocessableEntity)
 }
 
 func TestRegisterUserValidation(t *testing.T) {
@@ -102,7 +105,7 @@ func TestRegisterUserValidation(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			code, _, _ := ts.postJSON(t, "/v1/users", tt.payload, nil)
-			assert.Equal(t, tt.expectedCode, code)
+			assert.Equal(t, code, tt.expectedCode)
 		})
 	}
 }

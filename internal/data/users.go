@@ -92,7 +92,7 @@ func ValidateUser(v *validator.Validator, user *User) {
 }
 
 type UserModel struct {
-	DB *sql.DB
+	DB dbtx
 }
 
 func (m UserModel) Insert(user *User) error {

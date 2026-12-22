@@ -1,6 +1,7 @@
 package data
 
 import (
+	"context"
 	"database/sql"
 	"errors"
 )
@@ -17,7 +18,14 @@ type Models struct {
 	Permissions PermissionModel
 }
 
-func NewModels(db *sql.DB) Models {
+type dbtx interface {
+	ExecContext(context.Context, string, ...any) (sql.Result, error)
+	PrepareContext(context.Context, string) (*sql.Stmt, error)
+	QueryContext(context.Context, string, ...any) (*sql.Rows, error)
+	QueryRowContext(context.Context, string, ...any) *sql.Row
+}
+
+func NewModels(db dbtx) Models {
 	return Models{
 		Movies:      MovieModel{DB: db},
 		Users:       UserModel{DB: db},

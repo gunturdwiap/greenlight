@@ -32,13 +32,13 @@ func TestCreateAuthenticationTokenInvalidCredentials(t *testing.T) {
 		"email":    user.Email,
 		"password": "wrongpassword",
 	}, nil)
-	assert.Equal(t, http.StatusUnauthorized, code)
+	assert.Equal(t, code, http.StatusUnauthorized)
 
 	code, _, _ = ts.postJSON(t, "/v1/tokens/authentication", map[string]string{
 		"email":    "wrongemail@example.com",
 		"password": "pa55word",
 	}, nil)
-	assert.Equal(t, http.StatusUnauthorized, code)
+	assert.Equal(t, code, http.StatusUnauthorized)
 }
 
 func TestCreateAuthenticationTokenValidation(t *testing.T) {
@@ -85,7 +85,7 @@ func TestCreateAuthenticationTokenValidation(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			code, _, _ := ts.postJSON(t, "/v1/tokens/authentication", tt.payload, nil)
-			assert.Equal(t, tt.expectedCode, code)
+			assert.Equal(t, code, tt.expectedCode)
 		})
 	}
 }
@@ -100,9 +100,12 @@ func TestCreatePasswordResetToken(t *testing.T) {
 		"email": user.Email,
 	}, nil)
 
+	app.wg.Wait()
+	sent := app.mailer.last(t)
+
 	assert.Equal(t, code, http.StatusAccepted)
-	assert.Equal(t, app.mailer.recipient, user.Email)
-	assert.Equal(t, app.mailer.templateFile, "token_password_reset.tmpl")
+	assert.Equal(t, sent.recipient, user.Email)
+	assert.Equal(t, sent.templateFile, "token_password_reset.tmpl")
 }
 
 func TestCreatePasswordResetTokenInactiveUser(t *testing.T) {
@@ -126,7 +129,7 @@ func TestCreatePasswordResetTokenNonExistentEmail(t *testing.T) {
 		"email": "nonexistent@example.com",
 	}, nil)
 
-	assert.Equal(t, http.StatusUnprocessableEntity, code)
+	assert.Equal(t, code, http.StatusUnprocessableEntity)
 }
 
 func TestCreatePasswordResetTokenValidation(t *testing.T) {
@@ -157,7 +160,7 @@ func TestCreatePasswordResetTokenValidation(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			code, _, _ := ts.postJSON(t, "/v1/tokens/password-reset", tt.payload, nil)
-			assert.Equal(t, tt.expectedCode, code)
+			assert.Equal(t, code, tt.expectedCode)
 		})
 	}
 }

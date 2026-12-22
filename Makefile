@@ -51,6 +51,19 @@ tidy:
 	@echo 'Formatting .go files...'
 	go fmt ./...
 
+## test: run tests 
+.PHONY: test
+test:
+	@echo 'Running tests...'
+	TEST_DB_DSN='$(TEST_DB_DSN)' go test ./...
+
+## test: run tests with the race detector
+.PHONY: test/race
+test/race:
+	@echo 'Running tests with race detector...'
+	TEST_DB_DSN='$(TEST_DB_DSN)' go test -race ./...
+
+
 ## audit: run quality control checks
 .PHONY: audit
 audit:
