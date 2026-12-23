@@ -23,13 +23,6 @@ type metricsResponseWriter struct {
 	headerWritten bool
 }
 
-func newMetricsResponseWriter(w http.ResponseWriter) *metricsResponseWriter {
-	return &metricsResponseWriter{
-		wrapped:    w,
-		statusCode: http.StatusOK,
-	}
-}
-
 func (mw *metricsResponseWriter) Header() http.Header {
 	return mw.wrapped.Header()
 }
@@ -252,7 +245,10 @@ func (app *application) metrics(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		start := time.Now()
 		totalRequestsRecieved.Add(1)
-		mw := newMetricsResponseWriter(w)
+		mw := &metricsResponseWriter{
+			wrapped:    w,
+			statusCode: http.StatusOK,
+		}
 
 		next.ServeHTTP(mw, r)
 
@@ -260,5 +256,46 @@ func (app *application) metrics(next http.Handler) http.Handler {
 		totalResponsesSentByStatus.Add(strconv.Itoa(mw.statusCode), 1)
 		duration := time.Since(start).Microseconds()
 		totalProcessingTimeMicroseconds.Add(duration)
+	})
+}
+
+type statusResponseWriter struct {
+	wrapped    http.ResponseWriter
+	statusCode int
+}
+
+func (sw *statusResponseWriter) Header() http.Header {
+	return sw.wrapped.Header()
+}
+
+func (sw *statusResponseWriter) Unwrap() http.ResponseWriter {
+	return sw.wrapped
+}
+
+func (sw *statusResponseWriter) WriteHeader(code int) {
+	sw.statusCode = code
+	if code != http.StatusNotFound && code != http.StatusMethodNotAllowed {
+		sw.wrapped.WriteHeader(code)
+	}
+}
+
+func (sw *statusResponseWriter) Write(b []byte) (int, error) {
+	if sw.statusCode == http.StatusNotFound || sw.statusCode == http.StatusMethodNotAllowed {
+		return len(b), nil
+	}
+	return sw.wrapped.Write(b)
+}
+
+func (app *application) handleRoutingErrors(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		sw := &statusResponseWriter{wrapped: w}
+		next.ServeHTTP(sw, r)
+
+		switch sw.statusCode {
+		case http.StatusNotFound:
+			app.notFoundResponse(w, r)
+		case http.StatusMethodNotAllowed:
+			app.methodNotAllowedResponse(w, r)
+		}
 	})
 }

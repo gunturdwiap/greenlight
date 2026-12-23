@@ -15,16 +15,17 @@ func TestRegisterUser(t *testing.T) {
 
 	ts := newTestServer(t, app.routes())
 
+	email := uniqueEmail()
 	code, _, _ := ts.postJSON(t, "/v1/users", map[string]string{
 		"name":     "test",
-		"email":    "test@example.com",
+		"email":    email,
 		"password": "pa55word",
 	}, nil)
 
 	app.wg.Wait()
 	sent := app.mailer.last(t)
 
-	assert.Equal(t, sent.recipient, "test@example.com")
+	assert.Equal(t, sent.recipient, email)
 	assert.Equal(t, sent.templateFile, "user_welcome.tmpl")
 	assert.Equal(t, code, http.StatusAccepted)
 }
@@ -34,10 +35,12 @@ func TestRegisterUserDuplicateEmail(t *testing.T) {
 	app := newTestApplication(t)
 	ts := newTestServer(t, app.routes())
 
+	email := uniqueEmail()
+
 	// first registration
 	code, _, _ := ts.postJSON(t, "/v1/users", map[string]string{
 		"name":     "test",
-		"email":    "test@example.com",
+		"email":    email,
 		"password": "pa55word",
 	}, nil)
 	assert.Equal(t, code, http.StatusAccepted)
@@ -45,7 +48,7 @@ func TestRegisterUserDuplicateEmail(t *testing.T) {
 	// second registration
 	code, _, _ = ts.postJSON(t, "/v1/users", map[string]string{
 		"name":     "another one",
-		"email":    "test@example.com",
+		"email":    email,
 		"password": "pa55word",
 	}, nil)
 	assert.Equal(t, code, http.StatusUnprocessableEntity)

@@ -14,6 +14,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -150,7 +151,7 @@ func (app *testApplication) createTestUser(t *testing.T, activated bool) *data.U
 	now := time.Now().UnixNano()
 	user := &data.User{
 		Name:      fmt.Sprintf("user-%d", now),
-		Email:     fmt.Sprintf("user-%d@example.com", now),
+		Email:     uniqueEmail(),
 		Activated: activated,
 	}
 	if err := user.Password.Set("pa55word"); err != nil {
@@ -287,4 +288,10 @@ func (ts *testServer) patchJSON(t *testing.T, urlPath string, data any, headers 
 func (ts *testServer) delete(t *testing.T, urlPath string, headers http.Header) (int, http.Header, string) {
 	t.Helper()
 	return ts.sendJSON(t, http.MethodDelete, urlPath, nil, headers)
+}
+
+var emailSeq atomic.Uint64
+
+func uniqueEmail() string {
+	return fmt.Sprintf("test-%d-%d@example.com", time.Now().UnixNano(), emailSeq.Add(1))
 }

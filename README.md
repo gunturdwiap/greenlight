@@ -32,7 +32,7 @@ docker compose up -d
 
 ```
 
-You can view sent emails via Mailpit at `http://localhost:8025`).*
+You can view sent emails via Mailpit at `http://localhost:8025`).
 
 ---
 
@@ -74,9 +74,7 @@ This runs the test suite using the `TEST_DB_DSN` value from the `.env` file.
 
 ---
 
-## Quick Test
-
-Open a new terminal window and run these commands to test it:
+## Manual Smoke Test
 
 1. **Check health:**
 ```bash
