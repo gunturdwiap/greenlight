@@ -25,14 +25,14 @@ cp .env.example .env
 
 ### 2. Start the Database and Mail Server
 
-Run this command in your terminal to start PostgreSQL and Mailpit using Docker:
+Run this command to start PostgreSQL and Mailpit using Docker:
 
 ```bash
 docker compose up -d
 
 ```
 
-*(This starts PostgreSQL and Mailpit, you can view sent emails at `http://localhost:8025`).*
+You can view sent emails via Mailpit at `http://localhost:8025`).*
 
 ---
 
@@ -62,6 +62,18 @@ The server is now running at `http://localhost:4000`.
 
 ---
 
+### 5. Running the Tests
+
+Make sure the test database is running (started by `docker compose up -d`), then run:
+
+```bash
+make test
+```
+
+This runs the test suite using the `TEST_DB_DSN` value from the `.env` file. 
+
+---
+
 ## Quick Test
 
 Open a new terminal window and run these commands to test it:
@@ -80,8 +92,6 @@ curl -X POST localhost:4000/v1/users \
   -d '{"name": "Alice", "email": "alice@example.com", "password": "pa5sw0rd"}'
 
 ```
-
-
 
 ---
 

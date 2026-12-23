@@ -11,13 +11,8 @@ import (
 	"github.com/gunturdwiap/greenlight/internal/data"
 )
 
-// router.HandlerFunc(http.MethodGet, "/v1/movies", app.requirePermission("movies:read", app.listMovieHandler))
-// router.HandlerFunc(http.MethodPost, "/v1/movies", app.requirePermission("movies:write", app.createMovieHandler))
-// router.HandlerFunc(http.MethodGet, "/v1/movies/:id", app.requirePermission("movies:read", app.showMovieHandler))
-// router.HandlerFunc(http.MethodPatch, "/v1/movies/:id", app.requirePermission("movies:write", app.updateMovieHandler))
-// router.HandlerFunc(http.MethodDelete, "/v1/movies/:id", app.requirePermission("movies:write", app.deleteMovieHandler))
-
 func TestListMovie(t *testing.T) {
+	t.Parallel()
 	app := newTestApplication(t)
 	ts := newTestServer(t, app.routes())
 
@@ -34,6 +29,7 @@ func TestListMovie(t *testing.T) {
 }
 
 func TestCreateMovie(t *testing.T) {
+	t.Parallel()
 	app := newTestApplication(t)
 	ts := newTestServer(t, app.routes())
 
@@ -55,6 +51,7 @@ func TestCreateMovie(t *testing.T) {
 }
 
 func TestGetMovie(t *testing.T) {
+	t.Parallel()
 	app := newTestApplication(t)
 	ts := newTestServer(t, app.routes())
 
@@ -73,6 +70,7 @@ func TestGetMovie(t *testing.T) {
 }
 
 func TestUpdateMovie(t *testing.T) {
+	t.Parallel()
 	app := newTestApplication(t)
 	ts := newTestServer(t, app.routes())
 
@@ -100,6 +98,7 @@ func TestUpdateMovie(t *testing.T) {
 }
 
 func TestDeleteMovie(t *testing.T) {
+	t.Parallel()
 	app := newTestApplication(t)
 	ts := newTestServer(t, app.routes())
 

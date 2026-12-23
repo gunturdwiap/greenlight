@@ -57,7 +57,7 @@ test:
 	@echo 'Running tests...'
 	TEST_DB_DSN='$(TEST_DB_DSN)' go test ./...
 
-## test: run tests with the race detector
+## test/race: run tests with the race detector
 .PHONY: test/race
 test/race:
 	@echo 'Running tests with race detector...'
@@ -74,7 +74,7 @@ audit:
 	go vet ./...
 	go tool staticcheck ./...
 	@echo 'Running tests...'
-	go test -race -vet=off ./...
+	$(MAKE) test/race
 
 # ==================================================
 # BUILD
@@ -87,10 +87,11 @@ build/api:
 	go build -ldflags='-s' -o=./bin/api ./cmd/api
 	GOOS=linux GOARCH=amd64 go build -ldflags='-s' -o=./bin/linux_amd64/api ./cmd/api
 
-# ==================================================================================== #
+# ==================================================
 # PRODUCTION
-# ==================================================================================== #
+# ==================================================
 
+# TODO put in .env instead
 production_host_ip = "192.168.1.6"
 
 ## production/connect: connect to the production server

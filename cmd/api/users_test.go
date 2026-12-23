@@ -10,6 +10,7 @@ import (
 )
 
 func TestRegisterUser(t *testing.T) {
+	t.Parallel()
 	app := newTestApplication(t)
 
 	ts := newTestServer(t, app.routes())
@@ -29,6 +30,7 @@ func TestRegisterUser(t *testing.T) {
 }
 
 func TestRegisterUserDuplicateEmail(t *testing.T) {
+	t.Parallel()
 	app := newTestApplication(t)
 	ts := newTestServer(t, app.routes())
 
@@ -50,6 +52,7 @@ func TestRegisterUserDuplicateEmail(t *testing.T) {
 }
 
 func TestRegisterUserValidation(t *testing.T) {
+	t.Parallel()
 	app := newTestApplication(t)
 	ts := newTestServer(t, app.routes())
 
@@ -104,6 +107,7 @@ func TestRegisterUserValidation(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			code, _, _ := ts.postJSON(t, "/v1/users", tt.payload, nil)
 			assert.Equal(t, code, tt.expectedCode)
 		})
@@ -111,6 +115,7 @@ func TestRegisterUserValidation(t *testing.T) {
 }
 
 func TestActivateUser(t *testing.T) {
+	t.Parallel()
 	app := newTestApplication(t)
 	ts := newTestServer(t, app.routes())
 
@@ -126,6 +131,7 @@ func TestActivateUser(t *testing.T) {
 }
 
 func TestActivateUserInvalidToken(t *testing.T) {
+	t.Parallel()
 	app := newTestApplication(t)
 	ts := newTestServer(t, app.routes())
 
@@ -137,6 +143,7 @@ func TestActivateUserInvalidToken(t *testing.T) {
 }
 
 func TestActivateUserExpiredToken(t *testing.T) {
+	t.Parallel()
 	app := newTestApplication(t)
 	ts := newTestServer(t, app.routes())
 
@@ -151,6 +158,7 @@ func TestActivateUserExpiredToken(t *testing.T) {
 }
 
 func TestActivateUserMissingToken(t *testing.T) {
+	t.Parallel()
 	app := newTestApplication(t)
 	ts := newTestServer(t, app.routes())
 
@@ -162,6 +170,7 @@ func TestActivateUserMissingToken(t *testing.T) {
 }
 
 func TestUpdateUserPassword(t *testing.T) {
+	t.Parallel()
 	app := newTestApplication(t)
 	ts := newTestServer(t, app.routes())
 
@@ -189,6 +198,7 @@ func TestUpdateUserPassword(t *testing.T) {
 }
 
 func TestUpdateUserPasswordInvalidToken(t *testing.T) {
+	t.Parallel()
 	app := newTestApplication(t)
 	ts := newTestServer(t, app.routes())
 
@@ -201,6 +211,7 @@ func TestUpdateUserPasswordInvalidToken(t *testing.T) {
 }
 
 func TestUpdateUserPasswordExpiredToken(t *testing.T) {
+	t.Parallel()
 	app := newTestApplication(t)
 	ts := newTestServer(t, app.routes())
 
@@ -216,6 +227,7 @@ func TestUpdateUserPasswordExpiredToken(t *testing.T) {
 }
 
 func TestUpdateUserPasswordMissingToken(t *testing.T) {
+	t.Parallel()
 	app := newTestApplication(t)
 	ts := newTestServer(t, app.routes())
 
@@ -228,6 +240,7 @@ func TestUpdateUserPasswordMissingToken(t *testing.T) {
 }
 
 func TestUpdateUserPasswordMissingPassword(t *testing.T) {
+	t.Parallel()
 	app := newTestApplication(t)
 	ts := newTestServer(t, app.routes())
 

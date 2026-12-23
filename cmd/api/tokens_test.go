@@ -8,6 +8,7 @@ import (
 )
 
 func TestCreateAuthenticationToken(t *testing.T) {
+	t.Parallel()
 	app := newTestApplication(t)
 	ts := newTestServer(t, app.routes())
 
@@ -23,6 +24,7 @@ func TestCreateAuthenticationToken(t *testing.T) {
 }
 
 func TestCreateAuthenticationTokenInvalidCredentials(t *testing.T) {
+	t.Parallel()
 	app := newTestApplication(t)
 	ts := newTestServer(t, app.routes())
 
@@ -42,6 +44,7 @@ func TestCreateAuthenticationTokenInvalidCredentials(t *testing.T) {
 }
 
 func TestCreateAuthenticationTokenValidation(t *testing.T) {
+	t.Parallel()
 	app := newTestApplication(t)
 	ts := newTestServer(t, app.routes())
 
@@ -84,6 +87,7 @@ func TestCreateAuthenticationTokenValidation(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			code, _, _ := ts.postJSON(t, "/v1/tokens/authentication", tt.payload, nil)
 			assert.Equal(t, code, tt.expectedCode)
 		})
@@ -91,6 +95,7 @@ func TestCreateAuthenticationTokenValidation(t *testing.T) {
 }
 
 func TestCreatePasswordResetToken(t *testing.T) {
+	t.Parallel()
 	app := newTestApplication(t)
 	ts := newTestServer(t, app.routes())
 
@@ -109,6 +114,7 @@ func TestCreatePasswordResetToken(t *testing.T) {
 }
 
 func TestCreatePasswordResetTokenInactiveUser(t *testing.T) {
+	t.Parallel()
 	app := newTestApplication(t)
 	ts := newTestServer(t, app.routes())
 
@@ -122,6 +128,7 @@ func TestCreatePasswordResetTokenInactiveUser(t *testing.T) {
 }
 
 func TestCreatePasswordResetTokenNonExistentEmail(t *testing.T) {
+	t.Parallel()
 	app := newTestApplication(t)
 	ts := newTestServer(t, app.routes())
 
@@ -133,6 +140,7 @@ func TestCreatePasswordResetTokenNonExistentEmail(t *testing.T) {
 }
 
 func TestCreatePasswordResetTokenValidation(t *testing.T) {
+	t.Parallel()
 	app := newTestApplication(t)
 	ts := newTestServer(t, app.routes())
 
@@ -159,6 +167,7 @@ func TestCreatePasswordResetTokenValidation(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			code, _, _ := ts.postJSON(t, "/v1/tokens/password-reset", tt.payload, nil)
 			assert.Equal(t, code, tt.expectedCode)
 		})
